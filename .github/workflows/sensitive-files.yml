@@ -1,22 +1,24 @@
 name: Sensitive files
 
-# pull_request_target runs this file as it exists on main, so a pull request
-# cannot change its own check. Never check out or run the pull request's code here.
+# Starts when Checks starts on a pull request. workflow_run uses this file as it
+# exists on main, so a pull request cannot change its own check. Never check out
+# or run the pull request's code here.
 on:
-  pull_request_target:
-    branches: [main]
-    types: [opened, reopened, synchronize]
+  workflow_run:
+    workflows: [Checks]
+    types: [requested]
 
 permissions:
   contents: read
   pull-requests: write
 
 concurrency:
-  group: sensitive-files-${{ github.event.pull_request.number }}
+  group: sensitive-files-${{ github.event.workflow_run.head_repository.full_name }}-${{ github.event.workflow_run.head_branch }}
   cancel-in-progress: true
 
 jobs:
   label:
+    if: github.event.workflow_run.event == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -27,5 +29,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          PR: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
         run: bash .github/scripts/label-sensitive-files.sh
