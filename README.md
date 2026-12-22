@@ -22,6 +22,7 @@ Live at **[amuneeb.github.io](https://amuneeb.github.io)**.
 | `src/components/` | Section components (`ProjectCard`, `ExperienceItem`, `SkillGroup`, `SectionHeading`, `AskExperience`). |
 | `src/app/` | App Router layout, page composition, and global styles. Accent design tokens live in `globals.css`. |
 | `.github/workflows/checks.yml` | CI: lint, types, format, tests, and build on every pull request. |
+| `.github/workflows/sensitive-files.yml` | Labels pull requests that touch files listed in `.github/sensitive-paths.txt`. |
 | `.github/workflows/deploy.yml` | Reruns the checks, then builds and deploys to GitHub Pages. |
 
 ## Conventions
@@ -29,6 +30,10 @@ Live at **[amuneeb.github.io](https://amuneeb.github.io)**.
 - Content never lives in components; components never hard-code copy or URLs.
 - The accent color is defined once as `accent-*` design tokens in `globals.css`.
 - Accessibility is a requirement: semantic landmarks, skip link, labelled sections and lists, screen-reader announcements for new-tab links, visible focus states, WCAG-AA contrast, and reduced-motion support.
+
+## Making changes
+
+Every change starts as an issue and reaches `main` through a pull request. Changes that need a new service, database, or major refactor start with a design in `docs/decisions/`. Rules for AI agents are in `AGENTS.md`.
 
 ## Development
 
