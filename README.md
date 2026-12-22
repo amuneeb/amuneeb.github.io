@@ -21,7 +21,8 @@ Live at **[amuneeb.github.io](https://amuneeb.github.io)**.
 | `src/components/ui/` | Reusable primitives (`ButtonLink`, `InlineLink`, `ExternalLink`, `ImageLightbox`) — the single source of link/button styling. |
 | `src/components/` | Section components (`ProjectCard`, `ExperienceItem`, `SkillGroup`, `SectionHeading`, `AskExperience`). |
 | `src/app/` | App Router layout, page composition, and global styles. Accent design tokens live in `globals.css`. |
-| `.github/workflows/checks.yml` | CI: lint, types, format, tests, and build on every pull request. |
+| `e2e/` | Browser tests, run against the built site on desktop and phone sizes. |
+| `.github/workflows/checks.yml` | CI: lint, types, format, unit tests, build, and browser tests on every pull request. |
 | `.github/workflows/sensitive-files.yml` | Labels pull requests that touch files listed in `.github/sensitive-paths.txt`. |
 | `.github/workflows/deploy.yml` | Reruns the checks, then builds and deploys to GitHub Pages. |
 
@@ -58,3 +59,13 @@ npm run build
 ```
 
 Outputs a fully static site to `out/`.
+
+## Browser tests
+
+```bash
+npx playwright install chromium   # once, or set PLAYWRIGHT_CHANNEL=chrome to use installed Chrome
+npm run build
+npm run test:e2e
+```
+
+Set `BASE_URL` to test a deployed site instead of `out/`.
