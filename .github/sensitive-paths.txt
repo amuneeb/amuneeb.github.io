@@ -6,3 +6,4 @@
 ^next\.config\.
 (^|/)(infra|migrations|auth)/
 (^|/)\.env
+# Temporary line for the broken pull request test.
