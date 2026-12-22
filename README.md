@@ -21,7 +21,8 @@ Live at **[amuneeb.github.io](https://amuneeb.github.io)**.
 | `src/components/ui/` | Reusable primitives (`ButtonLink`, `InlineLink`, `ExternalLink`, `ImageLightbox`) — the single source of link/button styling. |
 | `src/components/` | Section components (`ProjectCard`, `ExperienceItem`, `SkillGroup`, `SectionHeading`, `AskExperience`). |
 | `src/app/` | App Router layout, page composition, and global styles. Accent design tokens live in `globals.css`. |
-| `.github/workflows/deploy.yml` | CI: build and deploy to GitHub Pages. |
+| `.github/workflows/checks.yml` | CI: lint, types, format, tests, and build on every pull request. |
+| `.github/workflows/deploy.yml` | Reruns the checks, then builds and deploys to GitHub Pages. |
 
 ## Conventions
 
