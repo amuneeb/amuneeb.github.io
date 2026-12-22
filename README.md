@@ -24,7 +24,8 @@ Live at **[amuneeb.github.io](https://amuneeb.github.io)**.
 | `e2e/` | Browser tests, run against the built site on desktop and phone sizes. |
 | `.github/workflows/checks.yml` | CI: lint, types, format, unit tests, build, and browser tests on every pull request. |
 | `.github/workflows/sensitive-files.yml` | Labels pull requests that touch files listed in `.github/sensitive-paths.txt`. |
-| `.github/workflows/deploy.yml` | Reruns the checks, then builds and deploys to GitHub Pages. |
+| `.github/workflows/deploy.yml` | On every merge: reruns the checks, releases, tests the live site, and restores the previous version if those tests fail. |
+| `.github/workflows/release.yml` | Builds and publishes one commit. Used by `deploy.yml`. |
 
 ## Conventions
 
@@ -69,3 +70,13 @@ npm run test:e2e
 ```
 
 Set `BASE_URL` to test a deployed site instead of `out/`.
+
+## Undoing a release
+
+A release that fails its live tests is undone automatically. To go back by hand:
+
+1. Open **Actions**, then **Deploy to GitHub Pages**, and open the latest run. Its summary shows the commit that was live before.
+2. Go back, choose **Run workflow**, paste that commit ID, and run it.
+3. Revert the bad change with a pull request, or the next merge will release it again.
+
+The commit now live is at [`/version.txt`](https://amuneeb.github.io/version.txt).

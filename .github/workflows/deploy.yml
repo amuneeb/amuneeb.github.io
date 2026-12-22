@@ -1,46 +1,118 @@
 name: Deploy to GitHub Pages
 
+# Every merge to main: check, release, test the live site, and put the previous
+# version back if those tests fail. Run it by hand to release an earlier commit.
 on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      commit:
+        description: Full commit ID to release, to go back to an earlier version. Leave blank for the latest.
+        type: string
+      drill:
+        description: Practice run. Treats the release as broken, to test the automatic rollback.
+        type: boolean
+        default: false
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 # One release at a time: let a running deploy finish instead of cancelling it.
 concurrency:
   group: pages
   cancel-in-progress: false
 
-jobs:
-  checks:
-    uses: ./.github/workflows/checks.yml
+env:
+  SITE_URL: https://amuneeb.github.io
 
-  build:
-    needs: checks
+jobs:
+  plan:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      commit: ${{ steps.plan.outputs.commit }}
+      previous: ${{ steps.plan.outputs.previous }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: plan
+        name: Choose the version to release and note the one now live
+        env:
+          REQUESTED: ${{ inputs.commit }}
+        run: bash .github/scripts/plan-release.sh
+
+  checks:
+    needs: plan
+    # An earlier commit already passed its checks before it was merged.
+    if: ${{ !inputs.commit }}
+    uses: ./.github/workflows/checks.yml
+
+  release:
+    needs: [plan, checks]
+    if: >-
+      ${{ !cancelled() && needs.plan.result == 'success' &&
+      (needs.checks.result == 'success' || needs.checks.result == 'skipped') }}
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/release.yml
+    with:
+      commit: ${{ needs.plan.outputs.commit }}
+      artifact: release
+
+  verify:
+    needs: [plan, release]
+    if: ${{ !cancelled() && needs.release.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.plan.outputs.commit }}
+          persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npm run build
-      - uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5.0.0
-      - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3.0.1
+      # Versions from before the browser tests existed skip these two steps.
+      - name: Install the test browser
+        if: ${{ hashFiles('playwright.config.ts') != '' }}
+        run: npx playwright install --with-deps --only-shell chromium
+      - name: Test the live site
+        if: ${{ hashFiles('playwright.config.ts') != '' }}
+        env:
+          BASE_URL: ${{ env.SITE_URL }}
+        run: npm run test:e2e -- --retries=2
+      - name: Save the browser test report
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          path: out
+          name: live-site-report
+          path: playwright-report/
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Fail on purpose (practice run)
+        if: ${{ inputs.drill }}
+        run: |
+          echo "::notice::Practice run: treating this release as broken."
+          exit 1
 
-  deploy:
-    needs: build
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - id: deployment
-        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4.0.5
+  rollback:
+    needs: [plan, release, verify]
+    if: >-
+      ${{ !cancelled() && needs.release.result == 'success' &&
+      needs.verify.result == 'failure' && needs.plan.outputs.previous != '' &&
+      needs.plan.outputs.previous != needs.plan.outputs.commit }}
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/release.yml
+    with:
+      commit: ${{ needs.plan.outputs.previous }}
+      artifact: rollback
