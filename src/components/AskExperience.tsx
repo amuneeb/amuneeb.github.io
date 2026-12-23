@@ -122,7 +122,7 @@ export function AskExperience() {
           rows={2}
           placeholder="Ask a question — or paste a job description to score the fit…"
           autoComplete="off"
-          className="min-w-0 flex-1 resize-y rounded-lg border border-neutral-300 bg-transparent px-4 py-2.5 text-sm placeholder:text-neutral-400 dark:border-neutral-700 dark:placeholder:text-neutral-600"
+          className="w-full min-w-0 resize-y rounded-lg border border-neutral-300 bg-transparent px-4 py-2.5 text-sm placeholder:text-neutral-400 sm:w-auto sm:flex-1 dark:border-neutral-700 dark:placeholder:text-neutral-600"
         />
         <button
           type="submit"

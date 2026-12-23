@@ -102,6 +102,33 @@ test("Clear removes a question, its answer, and the link note, using the keyboar
   await expect(box).toBeFocused();
 });
 
+test("on a phone, the buttons sit below the box and Clear does not shrink it", async ({
+  page,
+  isMobile,
+}) => {
+  await page.goto("/");
+  const box = page.getByLabel(/^Ask a question/);
+  const ask = page.getByRole("button", { name: "Ask", exact: true });
+  const clear = page.getByRole("button", { name: "Clear", exact: true });
+  const widthBefore = (await box.boundingBox())!.width;
+
+  await box.fill("Microsoft");
+  await expect(clear).toBeVisible();
+  const boxAfter = (await box.boundingBox())!;
+  const askBox = (await ask.boundingBox())!;
+  const clearBox = (await clear.boundingBox())!;
+
+  if (isMobile) {
+    expect(boxAfter.width).toBe(widthBefore);
+    expect(askBox.y).toBeGreaterThanOrEqual(boxAfter.y + boxAfter.height);
+    expect(clearBox.y).toBeGreaterThanOrEqual(boxAfter.y + boxAfter.height);
+  } else {
+    // Larger screens keep the buttons beside the box.
+    expect(askBox.x).toBeGreaterThanOrEqual(boxAfter.x + boxAfter.width);
+    expect(clearBox.y).toBeLessThan(boxAfter.y + boxAfter.height);
+  }
+});
+
 for (const colorScheme of ["light", "dark"] as const) {
   test(`Clear removes a job score and records nothing (${colorScheme} mode)`, async ({
     page,
