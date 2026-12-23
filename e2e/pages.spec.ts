@@ -85,8 +85,58 @@ test("the resume is a real PDF", async ({ request }) => {
   expect((await response.body()).subarray(0, 5).toString()).toBe("%PDF-");
 });
 
-test("an unknown address shows the not-found page", async ({ page }) => {
-  const response = await page.goto("/no-such-page/");
-  expect(response?.status()).toBe(404);
-  await expect(page.getByText("This page could not be found.")).toBeVisible();
-});
+for (const colorScheme of ["light", "dark"] as const) {
+  test(`an unknown address shows the not-found page (${colorScheme} mode)`, async ({
+    page,
+    request,
+  }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    page.on("console", (message) => {
+      // The browser logs the 404 response itself as an error; ignore only that.
+      if (message.type() === "error" && !/status of 404/.test(message.text())) {
+        errors.push(message.text());
+      }
+    });
+    await page.emulateMedia({ colorScheme });
+
+    const response = await page.goto("/no-such-page/");
+    expect(response?.status()).toBe(404);
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Page not found" }),
+    ).toBeVisible();
+
+    const main = page.getByRole("main");
+    const links = {
+      "Go to the home page": "/",
+      "AI inventory & operations platform": "/ai-operations-platform/",
+      "Career Vault": "/career-vault/",
+      "Falah Academy — Website & Family Operations Platform":
+        "/falah-platform/",
+    };
+    for (const [name, path] of Object.entries(links)) {
+      const link = main.getByRole("link", { name, exact: true });
+      await expect(link).toBeVisible();
+      const href = await link.evaluate((a) => (a as HTMLAnchorElement).href);
+      expect(new URL(href).pathname).toBe(path);
+      expect((await request.get(path)).status()).toBe(200);
+    }
+
+    const background = await page.evaluate(
+      () => getComputedStyle(document.body).backgroundColor,
+    );
+    const isDark = background === "rgb(10, 10, 10)";
+    expect(isDark, `body background ${background}`).toBe(
+      colorScheme === "dark",
+    );
+
+    const overflow = await page.evaluate(
+      () =>
+        document.documentElement.scrollWidth -
+        document.documentElement.clientWidth,
+    );
+    expect(overflow, "pixels wider than the screen").toBeLessThanOrEqual(0);
+
+    expect(errors).toEqual([]);
+  });
+}
