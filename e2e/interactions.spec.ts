@@ -114,9 +114,15 @@ test("on a phone, the buttons sit below the box and Clear does not shrink it", a
 
   await box.fill("Microsoft");
   await expect(clear).toBeVisible();
-  const boxAfter = (await box.boundingBox())!;
-  const askBox = (await ask.boundingBox())!;
-  const clearBox = (await clear.boundingBox())!;
+  // Measure all three at the same moment, because the page may still be scrolling.
+  const [boxAfter, askBox, clearBox] = await box.evaluate(
+    (element, buttons) =>
+      [element, ...buttons].map((el) => {
+        const { x, y, width, height } = el!.getBoundingClientRect();
+        return { x, y, width, height };
+      }),
+    [await ask.elementHandle(), await clear.elementHandle()],
+  );
 
   if (isMobile) {
     expect(boxAfter.width).toBe(widthBefore);
