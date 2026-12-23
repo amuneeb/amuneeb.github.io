@@ -60,9 +60,9 @@ describe("decide", () => {
 describe("releaseProblems", () => {
   const job = (name, conclusion) => ({ name, conclusion });
   const failed = (...jobs) => releaseProblems({ conclusion: "failure", jobs });
-  it("has none for a good or cancelled release", () => {
+  it("has none for a good release, and no verdict for a cancelled one", () => {
     expect(releaseProblems({ conclusion: "success", jobs: [] })).toEqual([]);
-    expect(releaseProblems({ conclusion: "cancelled", jobs: [] })).toEqual([]);
+    expect(releaseProblems({ conclusion: "cancelled", jobs: [] })).toBeNull();
   });
   it("says whether the previous version is back", () => {
     const verify = job("verify", "failure");

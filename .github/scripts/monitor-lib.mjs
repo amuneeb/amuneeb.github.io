@@ -71,9 +71,13 @@ export function formatIssue({ kind, problems, version, runUrl }) {
   return { title: TITLES[kind], body: lines.join("\n") };
 }
 
-/** Says in plain words how a release ended, from its jobs. */
+/**
+ * Says in plain words how a release ended, from its jobs. Null means it was
+ * cancelled, which proves nothing either way.
+ */
 export function releaseProblems({ conclusion, jobs }) {
-  if (conclusion === "success" || conclusion === "cancelled") return [];
+  if (conclusion === "cancelled") return null;
+  if (conclusion === "success") return [];
   // Jobs that call another workflow are listed as "name / job in it".
   const failed = (name) =>
     jobs.some(

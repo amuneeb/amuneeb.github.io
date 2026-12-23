@@ -67,6 +67,10 @@ function checkRelease() {
 async function main(target) {
   const kind = target === "site" && env.DRILL === "true" ? "drill" : target;
   const problems = target === "site" ? await checkSite() : checkRelease();
+  if (!problems) {
+    console.log("The release was cancelled, so nothing changes.");
+    return;
+  }
   const issues = api(
     `repos/${repo}/issues?state=open&creator=github-actions%5Bbot%5D&per_page=100`,
   ).map(({ number, user, body }) => ({ number, author: user.login, body }));
