@@ -53,7 +53,7 @@ export function passes(review) {
 }
 
 /** Makes AI-written text safe to post: no mentions, HTML, or remote images. */
-function clean(text) {
+export function clean(text) {
   return text
     .replaceAll("@", "@\u200b")
     .replaceAll("<", "&lt;")
