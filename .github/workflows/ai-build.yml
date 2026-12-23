@@ -75,6 +75,14 @@ jobs:
           sudo apt-get install -y --no-install-recommends bubblewrap socat
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
           bwrap --ro-bind / / --unshare-pid --proc /proc --dev /dev true
+      # The isolation covers these names in the project folder with unreadable
+      # files, which breaks the site build unless Git ignores them. An empty
+      # scripts folder does the same job without hiding a real one.
+      - name: Ignore the names the isolation covers
+        run: |
+          printf '/%s\n' .bash_profile .bashrc .gitconfig .gitmodules .idea .mcp.json \
+            .profile .ripgreprc .vscode .zprofile .zshrc >> .git/info/exclude
+          mkdir -p scripts
       - id: task
         name: Write down the task
         env:
