@@ -78,6 +78,19 @@ describe("releaseProblems", () => {
     );
     expect(
       failed(job("checks / checks", "failure"), job("verify", "skipped"))[0],
-    ).toContain("still be live");
+    ).toContain("still live");
+    const skipped = [job("verify", "skipped"), job("rollback", "skipped")];
+    expect(failed(job("release / build", "failure"), ...skipped)[0]).toContain(
+      "still live",
+    );
+    for (const how of ["failure", "timed_out"]) {
+      expect(
+        failed(
+          job("release / build", "success"),
+          job("release / deploy", how),
+          ...skipped,
+        )[0],
+      ).toContain("Either version may be live");
+    }
   });
 });

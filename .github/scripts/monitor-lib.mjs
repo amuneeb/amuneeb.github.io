@@ -106,7 +106,12 @@ export function releaseProblems({ conclusion, jobs }) {
       "The new version failed its live tests, and there was no previous version to put back. The live site may be broken.",
     ];
   }
+  if (failed("release / deploy")) {
+    return [
+      "The release failed while it was being published, so its live tests did not run and nothing was put back. Either version may be live, and it may be broken.",
+    ];
+  }
   return [
-    "The release stopped before its live tests. The previous version should still be live.",
+    "The release stopped before anything was published, so the previous version is still live.",
   ];
 }
