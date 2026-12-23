@@ -19,6 +19,7 @@ When you build:
 - Do exactly what "Done when" asks, and nothing extra. Match the code around it.
 - Add or update a test for each "Done when" item that a test can check. Never remove
   or weaken a test to make a change pass.
+- To delete or move a file, use `git rm` or `git mv`. Other commands for it are blocked.
 - Leave your changes uncommitted in the working tree. Do not create a branch.
 - Do not change `.github/`, `.claude/`, `AGENTS.md`, or `CLAUDE.md`. The pipeline
   refuses changes to them. If the issue needs one, choose `question` and say so.

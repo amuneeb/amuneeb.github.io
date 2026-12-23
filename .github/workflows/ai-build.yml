@@ -96,7 +96,7 @@ jobs:
           claude_args: |
             --model opus
             --max-turns 200
-            --allowedTools "Read,Glob,Grep,Edit,Write,Bash(npm run:*),Bash(npm test:*),Bash(npx prettier:*),Bash(npx playwright test:*),Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(ls:*)"
+            --allowedTools "Read,Glob,Grep,Edit,Write,Bash(npm run:*),Bash(npm test:*),Bash(npx prettier:*),Bash(npx playwright test:*),Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git rm:*),Bash(git mv:*),Bash(ls:*)"
             --disallowedTools "WebFetch,WebSearch"
             --json-schema '${{ steps.task.outputs.schema }}'
       - name: Collect the changes
