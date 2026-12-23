@@ -51,6 +51,7 @@ function prepare() {
   const { issue } = readEvent();
   const { build, reason } = decideBuild({
     ready: env.READY === "true",
+    ownIssue: issue.user.login === owner,
     issueOpen: issue.state === "open",
     openPullRequest: openPullRequest(issue.number),
   });

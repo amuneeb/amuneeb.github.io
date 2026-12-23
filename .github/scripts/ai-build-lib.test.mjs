@@ -18,10 +18,16 @@ const result = {
 };
 
 describe("decideBuild", () => {
-  const ready = { ready: true, issueOpen: true, openPullRequest: undefined };
+  const ready = {
+    ready: true,
+    ownIssue: true,
+    issueOpen: true,
+    openPullRequest: undefined,
+  };
   it("builds an open issue once", () => {
     expect(decideBuild(ready).build).toBe(true);
     expect(decideBuild({ ...ready, ready: false }).build).toBe(false);
+    expect(decideBuild({ ...ready, ownIssue: false }).build).toBe(false);
     expect(decideBuild({ ...ready, issueOpen: false }).build).toBe(false);
     expect(decideBuild({ ...ready, openPullRequest: 12 }).build).toBe(false);
   });

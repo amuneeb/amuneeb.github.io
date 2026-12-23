@@ -14,8 +14,12 @@ const TEXT_FIELDS = ["title", "message", "manual_test", "risks"];
 export const branchFor = (issue) => `claude/issue-${issue}`;
 
 /** Whether to build now, and if not, why. */
-export function decideBuild({ ready, issueOpen, openPullRequest }) {
+export function decideBuild({ ready, ownIssue, issueOpen, openPullRequest }) {
   if (!ready) return { build: false, reason: "the builder is not set up yet" };
+  // Someone else's text could hide instructions from the owner.
+  if (!ownIssue) {
+    return { build: false, reason: "the owner did not write the issue" };
+  }
   if (!issueOpen) return { build: false, reason: "the issue is closed" };
   if (openPullRequest) {
     return {
