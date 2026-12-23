@@ -68,10 +68,11 @@ jobs:
       - name: Install the test browser
         run: npx playwright install --with-deps --only-shell chromium
       # With bubblewrap, the commands Claude runs cannot see Claude's own process,
-      # which holds its token. Stop here if that isolation does not work.
+      # which holds its token. Stop here if that isolation does not work. Without
+      # socat, Claude refuses to run any command at all.
       - name: Isolate the commands Claude runs
         run: |
-          sudo apt-get install -y --no-install-recommends bubblewrap
+          sudo apt-get install -y --no-install-recommends bubblewrap socat
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
           bwrap --ro-bind / / --unshare-pid --proc /proc --dev /dev true
       - id: task
