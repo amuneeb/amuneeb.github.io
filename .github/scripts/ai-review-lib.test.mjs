@@ -2,9 +2,11 @@ import { describe, expect, it } from "vitest";
 import {
   decide,
   formatComment,
+  isInstructions,
   parseReview,
   passes,
   reviewedCommits,
+  reviewerFor,
 } from "./ai-review-lib.mjs";
 
 const head = "a".repeat(40);
@@ -16,14 +18,14 @@ const finding = {
   problem: "Wrong total",
   fix: "Add tax",
 };
-const ready = { hasKey: true, draft: false, head, reviewed: [], manual: false };
+const ready = { ready: true, draft: false, head, reviewed: [], manual: false };
 
 describe("decide", () => {
   it("reviews a new commit", () => {
     expect(decide(ready).action).toBe("review");
   });
-  it("skips without a key, for drafts, and for reviewed commits", () => {
-    expect(decide({ ...ready, hasKey: false }).action).toBe("skip");
+  it("skips without a reviewer, for drafts, and for reviewed commits", () => {
+    expect(decide({ ...ready, ready: false }).action).toBe("skip");
     expect(decide({ ...ready, draft: true }).action).toBe("skip");
     expect(decide({ ...ready, reviewed: [head] }).action).toBe("skip");
   });
@@ -31,6 +33,36 @@ describe("decide", () => {
     const reviewed = [other(1), other(2), other(3)];
     expect(decide({ ...ready, reviewed }).action).toBe("limit");
     expect(decide({ ...ready, reviewed, manual: true }).action).toBe("review");
+  });
+});
+
+describe("reviewerFor", () => {
+  it("never picks the AI that wrote the pull request", () => {
+    const pull = { branch: "claude/issue-1", labels: ["author:claude"] };
+    expect(reviewerFor(pull)).toBe("Codex");
+    expect(reviewerFor({ branch: "codex/add-x", labels: [] })).toBe("Claude");
+    expect(reviewerFor({ branch: "x", labels: ["author:codex"] })).toBe(
+      "Claude",
+    );
+    expect(reviewerFor({ branch: "pipeline/codex/", labels: [] })).toBe(
+      "Codex",
+    );
+  });
+});
+
+describe("isInstructions", () => {
+  it("finds files Claude Code would obey, at any depth", () => {
+    for (const path of [
+      "CLAUDE.md",
+      "src/claude.local.md",
+      ".mcp.json",
+      "a/.claude/settings.json",
+    ]) {
+      expect(isInstructions(path)).toBe(true);
+    }
+    for (const path of ["src/CLAUDE.md.ts", "AGENTS.md", "src/claude.ts"]) {
+      expect(isInstructions(path)).toBe(false);
+    }
   });
 });
 

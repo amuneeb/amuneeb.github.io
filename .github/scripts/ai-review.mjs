@@ -1,13 +1,21 @@
 // Runs the AI review steps that talk to GitHub. Usage: node ai-review.mjs prepare|collect|report
 import { execFileSync } from "node:child_process";
-import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
+import {
+  appendFileSync,
+  mkdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import {
   decide,
   formatComment,
+  isInstructions,
   MAX_REVIEWS,
   parseReview,
   passes,
   reviewedCommits,
+  reviewerFor,
 } from "./ai-review-lib.mjs";
 
 const { env } = process;
@@ -67,16 +75,23 @@ function prepare() {
     .flat()
     .map(({ user, body }) => ({ author: user?.login, body: body ?? "" }));
   const reviewed = reviewedCommits(comments);
+  const reviewer = reviewerFor({
+    branch: pull.head.ref,
+    labels: pull.labels.map(({ name }) => name),
+  });
   const { action, reason } = decide({
-    hasKey: env.HAS_KEY === "true",
+    ready: (reviewer === "Claude" ? env.HAS_CLAUDE : env.HAS_CODEX) === "true",
     draft: pull.draft,
     head: pull.head.sha,
     reviewed,
     manual,
   });
-  console.log(`Pull request ${pull.number}: ${action} (${reason}).`);
+  console.log(
+    `Pull request ${pull.number}: ${action} by ${reviewer} (${reason}).`,
+  );
   output({
     action,
+    reviewer,
     pr: pull.number,
     head: pull.head.sha,
     base: pull.base.sha,
@@ -113,6 +128,19 @@ function collect() {
     throw new Error("This pull request is too large to review automatically.");
   }
   writeFileSync("review-input/changes.patch", patch);
+
+  // The reviewer still sees changes to these in the patch. Links could lead it
+  // to files outside the pull request.
+  const files = run("git", ["-C", "pr", "ls-files", "-s", "-z"]).split("\0");
+  for (const [mode, path] of files
+    .filter(Boolean)
+    .map((line) => [line.slice(0, 6), line.slice(line.indexOf("\t") + 1)])) {
+    if (mode === "120000" || isInstructions(path)) {
+      rmSync(`pr/${path}`, { force: true });
+    }
+  }
+  const schema = readFileSync(".github/ai-review/findings.schema.json", "utf8");
+  output({ schema: JSON.stringify(JSON.parse(schema)) });
 }
 
 /** Posts the result, or says why there is none. */

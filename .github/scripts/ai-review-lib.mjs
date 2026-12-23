@@ -15,9 +15,16 @@ export function reviewedCommits(comments) {
     .filter(Boolean);
 }
 
+/** The AI that did not write the pull request. Codex names its branches codex/. */
+export function reviewerFor({ branch, labels }) {
+  const byCodex =
+    labels.includes("author:codex") || branch.startsWith("codex/");
+  return byCodex ? "Claude" : "Codex";
+}
+
 /** Whether to review now. A run the owner starts by hand always reviews. */
-export function decide({ hasKey, draft, head, reviewed, manual }) {
-  if (!hasKey) return { action: "skip", reason: "OPENAI_API_KEY is not set" };
+export function decide({ ready, draft, head, reviewed, manual }) {
+  if (!ready) return { action: "skip", reason: "the reviewer is not set up" };
   if (!manual) {
     if (draft) return { action: "skip", reason: "the pull request is a draft" };
     if (reviewed.includes(head)) {
@@ -28,6 +35,11 @@ export function decide({ hasKey, draft, head, reviewed, manual }) {
     }
   }
   return { action: "review", reason: `review ${reviewed.length + 1}` };
+}
+
+/** Files that Claude Code would follow as instructions if it met them. */
+export function isInstructions(path) {
+  return /(^|\/)(CLAUDE(\.local)?\.md|\.mcp\.json|\.claude\/.*)$/i.test(path);
 }
 
 /** Checks the reviewer's answer. Throws if it is not in the agreed format. */

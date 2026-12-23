@@ -12,22 +12,22 @@ Live at **[amuneeb.github.io](https://amuneeb.github.io)**.
 
 ## Architecture
 
-| Path | Responsibility |
-| --- | --- |
-| `src/data/profile.ts` | All site content (typed). Editing the site means editing this file. |
-| `src/data/corpus.ts` | Retrieval corpus for "Ask about my experience", derived from `profile.ts`. |
-| `src/lib/retrieval.ts` | Client-side BM25 retrieval (unit-tested; `npm test`). |
-| `src/config/site.ts` | Site-level configuration (URL, metadata). |
-| `src/components/ui/` | Reusable primitives (`ButtonLink`, `InlineLink`, `ExternalLink`, `ImageLightbox`) — the single source of link/button styling. |
-| `src/components/` | Section components (`ProjectCard`, `ExperienceItem`, `SkillGroup`, `SectionHeading`, `AskExperience`). |
-| `src/app/` | App Router layout, page composition, and global styles. Accent design tokens live in `globals.css`. |
-| `e2e/` | Browser tests, run against the built site on desktop and phone sizes. |
-| `.github/workflows/checks.yml` | CI: lint, types, format, unit tests, build, and browser tests on every pull request. |
-| `.github/workflows/ai-build.yml` | Claude builds an issue the owner wrote when the owner adds the `build` label, and the pipeline opens a pull request. Commenting `/fix` and what to change on that pull request makes Claude update it. The instructions are in `.github/ai-build/`. |
-| `.github/workflows/ai-review.yml` | Codex reviews each pull request after its checks pass. The prompt is in `.github/ai-review/`. |
-| `.github/workflows/sensitive-files.yml` | Labels pull requests that touch files listed in `.github/sensitive-paths.txt`. |
-| `.github/workflows/deploy.yml` | On every merge: reruns the checks, releases, tests the live site, and restores the previous version if those tests fail. |
-| `.github/workflows/release.yml` | Builds and publishes one commit. Used by `deploy.yml`. |
+| Path                                    | Responsibility                                                                                                                                                                                                                                      |
+| --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/data/profile.ts`                   | All site content (typed). Editing the site means editing this file.                                                                                                                                                                                 |
+| `src/data/corpus.ts`                    | Retrieval corpus for "Ask about my experience", derived from `profile.ts`.                                                                                                                                                                          |
+| `src/lib/retrieval.ts`                  | Client-side BM25 retrieval (unit-tested; `npm test`).                                                                                                                                                                                               |
+| `src/config/site.ts`                    | Site-level configuration (URL, metadata).                                                                                                                                                                                                           |
+| `src/components/ui/`                    | Reusable primitives (`ButtonLink`, `InlineLink`, `ExternalLink`, `ImageLightbox`) — the single source of link/button styling.                                                                                                                       |
+| `src/components/`                       | Section components (`ProjectCard`, `ExperienceItem`, `SkillGroup`, `SectionHeading`, `AskExperience`).                                                                                                                                              |
+| `src/app/`                              | App Router layout, page composition, and global styles. Accent design tokens live in `globals.css`.                                                                                                                                                 |
+| `e2e/`                                  | Browser tests, run against the built site on desktop and phone sizes.                                                                                                                                                                               |
+| `.github/workflows/checks.yml`          | CI: lint, types, format, unit tests, build, and browser tests on every pull request.                                                                                                                                                                |
+| `.github/workflows/ai-build.yml`        | Claude builds an issue the owner wrote when the owner adds the `build` label, and the pipeline opens a pull request. Commenting `/fix` and what to change on that pull request makes Claude update it. The instructions are in `.github/ai-build/`. |
+| `.github/workflows/ai-review.yml`       | Claude reviews pull requests that Codex wrote, after their checks pass. Codex can review the others the same way if an `OPENAI_API_KEY` is added. The prompt is in `.github/ai-review/`.                                                            |
+| `.github/workflows/sensitive-files.yml` | Labels pull requests that touch files listed in `.github/sensitive-paths.txt`.                                                                                                                                                                      |
+| `.github/workflows/deploy.yml`          | On every merge: reruns the checks, releases, tests the live site, and restores the previous version if those tests fail.                                                                                                                            |
+| `.github/workflows/release.yml`         | Builds and publishes one commit. Used by `deploy.yml`.                                                                                                                                                                                              |
 
 ## Conventions
 

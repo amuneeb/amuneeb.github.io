@@ -1,9 +1,11 @@
 name: AI review
 
-# Codex reviews a pull request once its checks pass, and posts what it finds.
+# Once a pull request's checks pass, the AI that did not write it reviews it, and
+# this posts what it finds: Claude reviews Codex's work. Codex reviews the rest, but
+# only with an OPENAI_API_KEY; without one, Codex's own GitHub reviews do that.
 # workflow_run uses this file, the prompt, and the scripts as they are on main,
 # so a pull request cannot change its own review. The pull request's code is only
-# read, never run. The job that holds the OpenAI key cannot write to GitHub.
+# read, never run. The jobs that hold an AI's key cannot write to GitHub.
 on:
   workflow_run:
     workflows: [Checks]
@@ -33,11 +35,13 @@ jobs:
       github.event.workflow_run.actor.login != 'dependabot[bot]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    environment: ai-builder
     permissions:
       contents: read
       issues: read
       pull-requests: read
     outputs:
+      reviewer: ${{ steps.prepare.outputs.reviewer }}
       action: ${{ steps.prepare.outputs.action }}
       pr: ${{ steps.prepare.outputs.pr }}
       head: ${{ steps.prepare.outputs.head }}
@@ -52,14 +56,15 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          HAS_KEY: ${{ secrets.OPENAI_API_KEY != '' }}
+          HAS_CODEX: ${{ secrets.OPENAI_API_KEY != '' }}
+          HAS_CLAUDE: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '' }}
           HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
           PR_INPUT: ${{ inputs.pr }}
         run: node .github/scripts/ai-review.mjs prepare
 
   codex:
     needs: prepare
-    if: ${{ needs.prepare.outputs.action == 'review' }}
+    if: ${{ needs.prepare.outputs.action == 'review' && needs.prepare.outputs.reviewer == 'Codex' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -104,8 +109,61 @@ jobs:
           prompt-file: .github/ai-review/prompt.md
           output-schema-file: .github/ai-review/findings.schema.json
 
+  claude:
+    needs: prepare
+    if: ${{ needs.prepare.outputs.action == 'review' && needs.prepare.outputs.reviewer == 'Claude' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: ai-builder
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: read
+    outputs:
+      review: ${{ steps.claude.outputs.structured_output }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Get the pull request's code, to read only
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.prepare.outputs.head }}
+          path: pr
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - id: collect
+        name: Gather the changes and what was asked for
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR: ${{ needs.prepare.outputs.pr }}
+          BASE: ${{ needs.prepare.outputs.base }}
+          HEAD: ${{ needs.prepare.outputs.head }}
+        run: node .github/scripts/ai-review.mjs collect
+      # Claude can only read, and only in this folder, so nothing in the pull
+      # request can make it run a command or reach its own token.
+      - id: claude
+        name: Review with Claude Code
+        uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          github_token: ${{ github.token }}
+          allowed_bots: chatgpt-codex-connector
+          prompt: Follow the instructions in .github/ai-review/prompt.md.
+          claude_args: |
+            --model opus
+            --max-turns 100
+            --tools "Read,Glob,Grep"
+            --disallowedTools "Read(//proc/**)"
+            --json-schema '${{ steps.collect.outputs.schema }}'
+
   report:
-    needs: [prepare, codex]
+    needs: [prepare, codex, claude]
     if: >-
       ${{ !cancelled() && needs.prepare.result == 'success' &&
       needs.prepare.outputs.action != 'skip' }}
@@ -129,6 +187,6 @@ jobs:
           PR: ${{ needs.prepare.outputs.pr }}
           HEAD: ${{ needs.prepare.outputs.head }}
           NUMBER: ${{ needs.prepare.outputs.number }}
-          REVIEWER: Codex
-          REVIEW: ${{ needs.codex.outputs.review }}
+          REVIEWER: ${{ needs.prepare.outputs.reviewer }}
+          REVIEW: ${{ needs.codex.outputs.review || needs.claude.outputs.review }}
         run: node .github/scripts/ai-review.mjs report
