@@ -85,6 +85,15 @@ test("the resume is a real PDF", async ({ request }) => {
   expect((await response.body()).subarray(0, 5).toString()).toBe("%PDF-");
 });
 
+test("the unused starter images are no longer published", async ({
+  request,
+}) => {
+  for (const name of ["file", "globe", "next", "vercel", "window"]) {
+    const response = await request.get(`/${name}.svg`);
+    expect(response.status(), `/${name}.svg`).toBe(404);
+  }
+});
+
 for (const colorScheme of ["light", "dark"] as const) {
   test(`an unknown address shows the not-found page (${colorScheme} mode)`, async ({
     page,
