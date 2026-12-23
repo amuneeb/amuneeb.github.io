@@ -14,3 +14,13 @@ This version has breaking changes — APIs, conventions, and file structure may 
 - Stop and propose before adding a database, a new service, a paid tool, sign-in, or a major refactor. Copy `docs/decisions/TEMPLATE.md`, fill it in, and wait for the owner's approval before writing code.
 - Do not change `.github/`, `.claude/`, or this file unless the issue asks for it.
 - Never commit secrets or real people's private data.
+
+## Code review rules
+
+For whichever AI reviews a pull request. The author never reviews its own work.
+
+- Privacy: a pasted job description must never leave the page. Only its score, verdict, and word count may be tracked.
+- Accuracy: experience, employers, dates, and numbers must not change unless the linked issue asks for it.
+- The site is a static export. Flag anything that needs a server, a secret, or a new outside service.
+- Workflows: flag any change that lets a pull request skip its checks, reach a secret, or publish without the owner.
+- Tests: flag a test that was removed or weakened to make a change pass.
