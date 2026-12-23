@@ -59,6 +59,131 @@ test("a pasted job description is scored and never leaves the page", async ({
   expect(sent.join("\n").toLowerCase()).not.toContain(secret);
 });
 
+test("Clear shows only when there is something to clear", async ({ page }) => {
+  await page.goto("/");
+  const box = page.getByLabel(/^Ask a question/);
+  const clear = page.getByRole("button", { name: "Clear", exact: true });
+  await expect(clear).toBeHidden();
+  await box.fill("Microsoft");
+  await expect(clear).toBeVisible();
+  await box.fill("");
+  await expect(clear).toBeHidden();
+});
+
+test("Clear removes a question, its answer, and the link note, using the keyboard", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const box = page.getByLabel(/^Ask a question/);
+  await box.fill("What did he build at Microsoft? https://example.com/job");
+  await box.press("Enter");
+  await expect(
+    page.getByRole("heading", { name: /^Most relevant to/ }),
+  ).toBeVisible();
+  await expect(page.getByText(/^Looks like you pasted a link/)).toBeVisible();
+
+  const clear = page.getByRole("button", { name: "Clear", exact: true });
+  await clear.focus();
+  await page.keyboard.press("Enter");
+
+  await expect(box).toHaveValue("");
+  await expect(box).toBeFocused();
+  await expect(
+    page.getByRole("heading", { name: /^Most relevant to/ }),
+  ).toBeHidden();
+  await expect(page.getByText(/^Looks like you pasted a link/)).toBeHidden();
+  await expect(clear).toBeHidden();
+
+  await page.keyboard.type("xylophone zeppelin");
+  await page.keyboard.press("Enter");
+  await expect(page.getByText(/^No strong match for/)).toBeVisible();
+  await clear.click();
+  await expect(page.getByText(/^No strong match for/)).toBeHidden();
+  await expect(box).toBeFocused();
+});
+
+test("on a phone, the buttons sit below the box and Clear does not shrink it", async ({
+  page,
+  isMobile,
+}) => {
+  await page.goto("/");
+  const box = page.getByLabel(/^Ask a question/);
+  const ask = page.getByRole("button", { name: "Ask", exact: true });
+  const clear = page.getByRole("button", { name: "Clear", exact: true });
+  const widthBefore = (await box.boundingBox())!.width;
+
+  await box.fill("Microsoft");
+  await expect(clear).toBeVisible();
+  const boxAfter = (await box.boundingBox())!;
+  const askBox = (await ask.boundingBox())!;
+  const clearBox = (await clear.boundingBox())!;
+
+  if (isMobile) {
+    expect(boxAfter.width).toBe(widthBefore);
+    expect(askBox.y).toBeGreaterThanOrEqual(boxAfter.y + boxAfter.height);
+    expect(clearBox.y).toBeGreaterThanOrEqual(boxAfter.y + boxAfter.height);
+  } else {
+    // Larger screens keep the buttons beside the box.
+    expect(askBox.x).toBeGreaterThanOrEqual(boxAfter.x + boxAfter.width);
+    expect(clearBox.y).toBeLessThan(boxAfter.y + boxAfter.height);
+  }
+});
+
+for (const colorScheme of ["light", "dark"] as const) {
+  test(`Clear removes a job score and records nothing (${colorScheme} mode)`, async ({
+    page,
+  }) => {
+    const job = `We are hiring a principal engineer to design and operate AI
+      agents, retrieval pipelines, and LLM evaluation on AWS and Azure. You
+      will build Python and TypeScript services, automate cloud infrastructure,
+      lead architecture reviews, and mentor engineers across several teams.`;
+
+    await page.addInitScript(() => {
+      const events: unknown[] = [];
+      Object.assign(window, {
+        trackedEvents: events,
+        umami: { track: (...args: unknown[]) => events.push(args) },
+      });
+    });
+    await page.emulateMedia({ colorScheme });
+    await page.goto("/");
+    await page.getByLabel(/^Ask a question/).fill(job);
+    await page.getByRole("button", { name: "Ask", exact: true }).click();
+    await expect(page.getByText(/^\d+\.\d \/ 10$/)).toBeVisible();
+
+    const trackedCount = () =>
+      page.evaluate(
+        () =>
+          (window as unknown as { trackedEvents: unknown[] }).trackedEvents
+            .length,
+      );
+    const before = await trackedCount();
+    const sent: string[] = [];
+    page.on("request", (request) => sent.push(request.url()));
+
+    const clear = page.getByRole("button", { name: "Clear", exact: true });
+    const overflow = () =>
+      page.evaluate(
+        () =>
+          document.documentElement.scrollWidth -
+          document.documentElement.clientWidth,
+      );
+    expect(
+      await overflow(),
+      "pixels wider than the screen",
+    ).toBeLessThanOrEqual(0);
+    await clear.click();
+
+    const box = page.getByLabel(/^Ask a question/);
+    await expect(box).toHaveValue("");
+    await expect(box).toBeFocused();
+    await expect(page.getByText(/^\d+\.\d \/ 10$/)).toBeHidden();
+    await expect(clear).toBeHidden();
+    expect(await trackedCount()).toBe(before);
+    expect(sent).toEqual([]);
+  });
+}
+
 test("a screenshot opens full size and closes again", async ({ page }) => {
   await page.goto("/career-vault/");
   await page

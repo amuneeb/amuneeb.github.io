@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { buildCorpus } from "@/data/corpus";
 import {
   createIndex,
@@ -41,6 +41,18 @@ export function AskExperience() {
   const [askedHadUrl, setAskedHadUrl] = useState(false);
   const [results, setResults] = useState<readonly SearchResult[]>([]);
   const [fit, setFit] = useState<FitAssessment | null>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+  const canClear = query !== "" || asked !== null || askedHadUrl || !!fit;
+
+  // Resets the panel for a fresh question. Records and sends nothing.
+  const clear = () => {
+    setQuery("");
+    setAsked(null);
+    setAskedHadUrl(false);
+    setResults([]);
+    setFit(null);
+    inputRef.current?.focus();
+  };
 
   const ask = (input: string) => {
     const trimmed = input.trim();
@@ -98,6 +110,7 @@ export function AskExperience() {
         </label>
         <textarea
           id="ask-input"
+          ref={inputRef}
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           onKeyDown={(event) => {
@@ -109,7 +122,7 @@ export function AskExperience() {
           rows={2}
           placeholder="Ask a question — or paste a job description to score the fit…"
           autoComplete="off"
-          className="min-w-0 flex-1 resize-y rounded-lg border border-neutral-300 bg-transparent px-4 py-2.5 text-sm placeholder:text-neutral-400 dark:border-neutral-700 dark:placeholder:text-neutral-600"
+          className="w-full min-w-0 resize-y rounded-lg border border-neutral-300 bg-transparent px-4 py-2.5 text-sm placeholder:text-neutral-400 sm:w-auto sm:flex-1 dark:border-neutral-700 dark:placeholder:text-neutral-600"
         />
         <button
           type="submit"
@@ -117,6 +130,15 @@ export function AskExperience() {
         >
           Ask
         </button>
+        {canClear && (
+          <button
+            type="button"
+            onClick={clear}
+            className="rounded-lg border border-neutral-300 px-4 py-2 text-sm font-medium text-neutral-700 hover:bg-neutral-100 dark:border-neutral-700 dark:text-neutral-300 dark:hover:bg-neutral-800"
+          >
+            Clear
+          </button>
+        )}
       </form>
 
       <ul aria-label="Example questions" className="mt-3 flex flex-wrap gap-2">
