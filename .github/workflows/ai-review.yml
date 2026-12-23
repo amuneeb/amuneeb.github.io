@@ -1,0 +1,134 @@
+name: AI review
+
+# Codex reviews a pull request once its checks pass, and posts what it finds.
+# workflow_run uses this file, the prompt, and the scripts as they are on main,
+# so a pull request cannot change its own review. The pull request's code is only
+# read, never run. The job that holds the OpenAI key cannot write to GitHub.
+on:
+  workflow_run:
+    workflows: [Checks]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: Number of the pull request to review now, even if it has used up its reviews
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ai-review-${{ inputs.pr || github.event.workflow_run.head_branch }}
+  cancel-in-progress: true
+
+jobs:
+  prepare:
+    # Only pull requests from this repository, so strangers cannot spend the budget.
+    if: >-
+      ${{ github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.event.workflow_run.actor.login != 'dependabot[bot]') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: read
+    outputs:
+      action: ${{ steps.prepare.outputs.action }}
+      pr: ${{ steps.prepare.outputs.pr }}
+      head: ${{ steps.prepare.outputs.head }}
+      base: ${{ steps.prepare.outputs.base }}
+      number: ${{ steps.prepare.outputs.number }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: prepare
+        name: Decide whether to review
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          HAS_KEY: ${{ secrets.OPENAI_API_KEY != '' }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          PR_INPUT: ${{ inputs.pr }}
+        run: node .github/scripts/ai-review.mjs prepare
+
+  codex:
+    needs: prepare
+    if: ${{ needs.prepare.outputs.action == 'review' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: read
+    outputs:
+      review: ${{ steps.codex.outputs.final-message }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Get the pull request's code, to read only
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.prepare.outputs.head }}
+          path: pr
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Gather the changes and what was asked for
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR: ${{ needs.prepare.outputs.pr }}
+          BASE: ${{ needs.prepare.outputs.base }}
+          HEAD: ${{ needs.prepare.outputs.head }}
+        run: node .github/scripts/ai-review.mjs collect
+      # Must stay the last step: the action removes this machine's admin rights.
+      - id: codex
+        name: Review with Codex
+        uses: openai/codex-action@72a8252ca7bc8723ad872daa57b92783c378dc11 # v1.16
+        with:
+          openai-api-key: ${{ secrets.OPENAI_API_KEY }}
+          codex-version: 0.178.0
+          model: gpt-6.2-sol
+          effort: medium
+          permission-profile: ":read-only"
+          prompt-file: .github/ai-review/prompt.md
+          output-schema-file: .github/ai-review/findings.schema.json
+
+  report:
+    needs: [prepare, codex]
+    if: >-
+      ${{ !cancelled() && needs.prepare.result == 'success' &&
+      needs.prepare.outputs.action != 'skip' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+      statuses: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Post the review
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          ACTION: ${{ needs.prepare.outputs.action }}
+          PR: ${{ needs.prepare.outputs.pr }}
+          HEAD: ${{ needs.prepare.outputs.head }}
+          NUMBER: ${{ needs.prepare.outputs.number }}
+          REVIEWER: Codex
+          REVIEW: ${{ needs.codex.outputs.review }}
+        run: node .github/scripts/ai-review.mjs report

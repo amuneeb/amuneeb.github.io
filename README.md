@@ -23,6 +23,7 @@ Live at **[amuneeb.github.io](https://amuneeb.github.io)**.
 | `src/app/` | App Router layout, page composition, and global styles. Accent design tokens live in `globals.css`. |
 | `e2e/` | Browser tests, run against the built site on desktop and phone sizes. |
 | `.github/workflows/checks.yml` | CI: lint, types, format, unit tests, build, and browser tests on every pull request. |
+| `.github/workflows/ai-review.yml` | Codex reviews each pull request after its checks pass. The prompt is in `.github/ai-review/`. |
 | `.github/workflows/sensitive-files.yml` | Labels pull requests that touch files listed in `.github/sensitive-paths.txt`. |
 | `.github/workflows/deploy.yml` | On every merge: reruns the checks, releases, tests the live site, and restores the previous version if those tests fail. |
 | `.github/workflows/release.yml` | Builds and publishes one commit. Used by `deploy.yml`. |
