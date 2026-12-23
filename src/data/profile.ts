@@ -289,7 +289,7 @@ export const experience: readonly Role[] = [
     highlights: [
       "Built the AI platform on Amazon Bedrock (Claude, Titan, Llama): RAG with AWS Knowledge Bases over OpenSearch vectors and Aurora pgvector, Titan embeddings, and SageMaker models for demand forecasting, lead scoring, delivery ETA/risk, and anomaly detection",
       "Designed domain AI agents (quoting, procurement, warehouse, delivery exceptions, warranty, finance, executive insights) with orchestration, tool calling, and human-in-the-loop approval behind an AI guardrails layer",
-      "Deliver event-driven microservices across 18+ business domains on EventBridge, SNS/SQS, Step Functions, Lambda, and EKS/ECS — with blue/green and canary deployments",
+      "Deliver event-driven microservices across 28+ business domains on EventBridge, SNS/SQS, Step Functions, Lambda, and EKS/ECS — with blue/green and canary deployments",
       "Partner directly with customers and stakeholders, leading technical discovery, solution architecture, and demonstrations through to production adoption",
     ],
   },

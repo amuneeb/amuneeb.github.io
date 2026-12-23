@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useEffectEvent, useMemo, useState } from "react";
 import { buildCorpus } from "@/data/corpus";
 import {
   createIndex,
@@ -10,6 +10,7 @@ import {
 } from "@/lib/retrieval";
 import { assessFit, type FitAssessment } from "@/lib/fit";
 import { track } from "@/lib/analytics";
+import { addRecent, loadRecent, saveRecent } from "@/lib/recent-questions";
 import { InlineLink } from "@/components/ui/InlineLink";
 
 const SUGGESTED_QUESTIONS = [
@@ -28,6 +29,11 @@ const VERDICT_COPY: Record<FitAssessment["verdict"], string> = {
   weak: "Not a strong match for this profile.",
 };
 
+/** Bold the words of a question that are long enough to matter. */
+function emphasize(question: string): string {
+  return question.replace(/[\w+#.-]{4,}/g, "<strong>$&</strong>");
+}
+
 /**
  * One input, two behaviors: short questions retrieve matching passages
  * from the site's content; pasted job descriptions get a fit score.
@@ -41,6 +47,7 @@ export function AskExperience() {
   const [askedHadUrl, setAskedHadUrl] = useState(false);
   const [results, setResults] = useState<readonly SearchResult[]>([]);
   const [fit, setFit] = useState<FitAssessment | null>(null);
+  const [recent, setRecent] = useState<readonly string[]>([]);
 
   const ask = (input: string) => {
     const trimmed = input.trim();
@@ -57,6 +64,7 @@ export function AskExperience() {
         score: jdFit.score,
         verdict: jdFit.verdict,
         words: wordCount,
+        matched: jdFit.matchedTerms.join(", "),
       });
       setFit(jdFit);
       setAsked(null);
@@ -82,7 +90,23 @@ export function AskExperience() {
     setAsked(withoutUrls || "your question");
     setAskedHadUrl(new RegExp(URL_PATTERN.source, "i").test(trimmed));
     setResults(found);
+    if (withoutUrls) {
+      const next = addRecent(recent, withoutUrls);
+      setRecent(next);
+      saveRecent(next);
+    }
   };
+
+  // A shared link such as /?q=... opens with its question answered.
+  const openFromLink = useEffectEvent(() => {
+    setRecent(loadRecent());
+    const shared = new URLSearchParams(window.location.search).get("q");
+    if (shared) ask(shared);
+  });
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => openFromLink());
+    return () => cancelAnimationFrame(frame);
+  }, []);
 
   return (
     <div>
@@ -132,6 +156,37 @@ export function AskExperience() {
           </li>
         ))}
       </ul>
+
+      {recent.length > 0 && (
+        <div className="mt-4">
+          <p className="flex items-baseline gap-3 text-xs text-neutral-500">
+            Your recent questions
+            <button
+              type="button"
+              onClick={() => setRecent([])}
+              className="underline"
+            >
+              Clear
+            </button>
+          </p>
+          <ul
+            aria-label="Recent questions"
+            className="mt-2 flex flex-wrap gap-2"
+          >
+            {recent.map((question) => (
+              <li key={question}>
+                <button
+                  type="button"
+                  onClick={() => ask(question)}
+                  className="rounded-full border border-neutral-300 px-3 py-1 text-xs text-neutral-600 hover:bg-neutral-100 dark:border-neutral-700 dark:text-neutral-400 dark:hover:bg-neutral-800"
+                >
+                  {question}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       <div aria-live="polite" className="mt-6">
         {askedHadUrl && (
@@ -211,7 +266,8 @@ export function AskExperience() {
         {asked && results.length > 0 && (
           <>
             <h3 className="text-sm font-semibold break-words">
-              Most relevant to “{asked}”
+              Most relevant to “
+              <span dangerouslySetInnerHTML={{ __html: emphasize(asked) }} />”
             </h3>
             <ul className="mt-3 space-y-3">
               {results.map(({ passage }) => (
