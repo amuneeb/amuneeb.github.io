@@ -58,17 +58,39 @@ const getComments = (number) =>
     author: user?.login,
     body: body ?? "",
   }));
-const getFindings = (number) =>
-  openFindings(
-    getAll(`pulls/${number}/comments`).map((comment) => ({
-      author: comment.user?.login,
-      body: comment.body ?? "",
-      path: comment.path,
-      line: comment.line ?? null,
-      wholeFile: comment.subject_type === "file",
-    })),
-    owner,
+const THREADS = `query ($owner: String!, $name: String!, $number: Int!) {
+  repository(owner: $owner, name: $name) {
+    pullRequest(number: $number) {
+      reviewThreads(last: 100) {
+        nodes {
+          isResolved
+          isOutdated
+          path
+          line
+          comments(first: 50) {
+            nodes { body author { __typename login } }
+          }
+        }
+      }
+    }
+  }
+}`;
+
+function getFindings({ number, head }, comments) {
+  const { data } = JSON.parse(
+    gh(
+      ...["api", "graphql", "-f", `query=${THREADS}`],
+      ...["-f", `owner=${owner}`, "-f", `name=${repo.split("/")[1]}`],
+      ...["-F", `number=${number}`],
+    ),
   );
+  return openFindings({
+    threads: data.repository.pullRequest.reviewThreads.nodes,
+    comments,
+    head: head.sha,
+    owner,
+  });
+}
 
 /** Runs Git against GitHub with this job's token. */
 const remoteGit = (...args) =>
@@ -92,6 +114,7 @@ function prepareFix({ issue: { number }, comment }) {
     return output({ build: false });
   }
   const pull = get(`pulls/${number}`);
+  const comments = getComments(number);
   const { build, reason } = decideFix({
     pull,
     repo,
@@ -100,9 +123,9 @@ function prepareFix({ issue: { number }, comment }) {
       file.filename,
       ...(file.previous_filename ? [file.previous_filename] : []),
     ]),
-    fixes: countFixes(getComments(number), bot),
+    fixes: countFixes(comments, bot),
     request,
-    findings: getFindings(number),
+    findings: getFindings(pull, comments),
   });
   console.log(`Pull request ${number}: ${build ? "fix" : "skip"} (${reason})`);
   output({ build, head: pull.head.sha, refusal: build ? "" : reason });
@@ -137,15 +160,16 @@ function fixTask({ issue: { number }, comment }) {
   if (issue.user.login !== owner) {
     throw new Error("The owner did not write the issue.");
   }
+  const comments = getComments(number);
   remoteGit("fetch", "--quiet", REMOTE, env.HEAD_SHA);
   git("switch", "--quiet", "--detach", env.HEAD_SHA);
   return formatFixTask({
     pull,
     base: git("merge-base", env.GITHUB_SHA, env.HEAD_SHA).trim(),
     request: fixRequest(comment.body),
-    findings: getFindings(number),
+    findings: getFindings(pull, comments),
     issue: withLabelNames(issue),
-    comments: [...getComments(issue.number), ...getComments(number)],
+    comments: [...getComments(issue.number), ...comments],
     owner,
     bot,
   });

@@ -51,12 +51,37 @@ export function decideBuild({ ready, ownIssue, issueOpen, openPullRequest }) {
   return { build: true, reason: "ready" };
 }
 
-/** Review comments on lines the pull request still has, from the owner and Codex. */
-export function openFindings(comments, owner) {
-  return comments.filter(
-    ({ author, line, wholeFile }) =>
-      [owner, CODEX].includes(author) && (wholeFile || line !== null),
-  );
+/**
+ * What a fix should deal with: review threads that are neither resolved nor
+ * outdated, with the owner's and Codex's comments, and this repository's own AI
+ * review of the current commit, if it asked for changes.
+ */
+export function openFindings({ threads, comments, head, owner }) {
+  const fromThreads = threads
+    .filter(({ isResolved, isOutdated }) => !isResolved && !isOutdated)
+    .flatMap(({ path, line, comments: { nodes } }) =>
+      nodes
+        // GitHub leaves "[bot]" off here, unlike in the rest of its answers.
+        .map(({ author, body }) => ({
+          author:
+            author?.__typename === "Bot"
+              ? `${author.login}[bot]`
+              : author?.login,
+          path,
+          line,
+          body,
+        }))
+        .filter(({ author }) => [owner, CODEX].includes(author)),
+    );
+  const fromReviews = comments
+    .filter(
+      ({ author, body }) =>
+        author === "github-actions[bot]" &&
+        body.startsWith(`<!-- ai-review commit=${head} -->`) &&
+        /^### AI review by .*: changes needed$/m.test(body),
+    )
+    .map(({ author, body }) => ({ author, path: "AI review", body }));
+  return [...fromThreads, ...fromReviews];
 }
 
 export const countFixes = (comments, bot) =>

@@ -140,17 +140,46 @@ describe("issueFor", () => {
 const codex = "chatgpt-codex-connector[bot]";
 
 describe("openFindings", () => {
-  it("keeps current comments from the owner and Codex only", () => {
-    const keep = [
-      { author: "owner", line: 3 },
-      { author: codex, line: 4 },
-      { author: codex, line: null, wholeFile: true },
+  const thread = (author, change) => ({
+    isResolved: false,
+    isOutdated: false,
+    path: "a.ts",
+    line: 4,
+    comments: { nodes: [{ author, body: "Off by one" }] },
+    ...change,
+  });
+  const fromCodex = {
+    __typename: "Bot",
+    login: "chatgpt-codex-connector",
+  };
+  const find = (threads, comments = []) =>
+    openFindings({ threads, comments, head: "abc", owner: "owner" });
+
+  it("keeps open threads from the owner and Codex only", () => {
+    const found = find([
+      thread({ __typename: "User", login: "owner" }),
+      thread(fromCodex),
+      thread({ __typename: "User", login: "stranger" }),
+      thread(null),
+      thread(fromCodex, { isResolved: true }),
+      thread(fromCodex, { isOutdated: true }),
+    ]);
+    expect(found.map(({ author }) => author)).toEqual(["owner", codex]);
+    expect(found[1]).toMatchObject({ path: "a.ts", line: 4 });
+  });
+  it("adds this repository's review of the current commit if it failed", () => {
+    const review = (commit, verdict) => ({
+      author: "github-actions[bot]",
+      body: `<!-- ai-review commit=${commit} -->\n### AI review by Codex: ${verdict}`,
+    });
+    const wanted = review("abc", "changes needed");
+    const comments = [
+      wanted,
+      review("abc", "passed"),
+      review("old", "changes needed"),
+      { ...wanted, author: "stranger" },
     ];
-    const drop = [
-      { author: "stranger", line: 3 },
-      { author: codex, line: null },
-    ];
-    expect(openFindings([...keep, ...drop], "owner")).toEqual(keep);
+    expect(find([], comments).map(({ body }) => body)).toEqual([wanted.body]);
   });
 });
 
