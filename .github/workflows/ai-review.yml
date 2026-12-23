@@ -67,6 +67,7 @@ jobs:
     if: ${{ needs.prepare.outputs.action == 'review' && needs.prepare.outputs.reviewer == 'Codex' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    environment: ai-builder
     permissions:
       contents: read
       issues: read
