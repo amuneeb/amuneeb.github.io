@@ -1,5 +1,4 @@
-import type { Metadata } from "next";
-import { profile } from "@/data/profile";
+import { caseStudyMetadata } from "@/lib/metadata";
 import { falahPlatformCaseStudy as study } from "@/data/falah-platform-case-study";
 import { InlineLink } from "@/components/ui/InlineLink";
 import { ButtonLink } from "@/components/ui/ButtonLink";
@@ -8,10 +7,7 @@ import { SectionHeading } from "@/components/SectionHeading";
 import { FalahArchitectureDiagram } from "@/components/FalahArchitectureDiagram";
 import { BADGE_CLASSES, STACK_ITEM_CLASSES } from "@/components/ProjectCard";
 
-export const metadata: Metadata = {
-  title: `${study.name} — ${profile.name}`,
-  description: study.metaDescription,
-};
+export const metadata = caseStudyMetadata(study);
 
 const BULLET =
   "mt-3 space-y-1.5 text-sm leading-relaxed text-neutral-700 dark:text-neutral-300";

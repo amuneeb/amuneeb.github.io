@@ -1,6 +1,40 @@
+import { site } from "../src/config/site";
 import { expect, PAGES, test } from "./fixtures";
 
 for (const path of PAGES) {
+  test(`${path} has the correct social preview tags`, async ({ page }) => {
+    await page.goto(path);
+    const title = path === "/" ? site.title : await page.title();
+    const description =
+      path === "/"
+        ? site.ogDescription
+        : await page
+            .locator('meta[name="description"]')
+            .getAttribute("content");
+    if (!description) throw new Error(`Missing description for ${path}`);
+    const image = `${site.url}${site.ogImage.path}`;
+    const tags = {
+      "og:title": title,
+      "og:description": description,
+      "og:url": `${site.url}${path}`,
+      "og:type": "website",
+      "og:image": image,
+      "og:image:width": String(site.ogImage.width),
+      "og:image:height": String(site.ogImage.height),
+      "og:image:alt": site.ogImage.alt,
+      "twitter:card": "summary_large_image",
+      "twitter:title": title,
+      "twitter:description": description,
+      "twitter:image": image,
+    };
+    for (const [tag, content] of Object.entries(tags)) {
+      const attribute = tag.startsWith("og:") ? "property" : "name";
+      await expect(
+        page.locator(`head meta[${attribute}="${tag}"]`),
+      ).toHaveAttribute("content", content);
+    }
+  });
+
   test(`${path} loads without errors, broken images, or sideways scrolling`, async ({
     page,
   }) => {

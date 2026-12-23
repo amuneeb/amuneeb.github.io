@@ -1,5 +1,5 @@
-import type { Metadata } from "next";
-import { profile, enterpriseProjects } from "@/data/profile";
+import { caseStudyMetadata } from "@/lib/metadata";
+import { enterpriseProjects } from "@/data/profile";
 import { aiOperationsCaseStudy as study } from "@/data/ai-operations-case-study";
 import { InlineLink } from "@/components/ui/InlineLink";
 import { ImageLightbox } from "@/components/ui/ImageLightbox";
@@ -8,10 +8,7 @@ import { ArchitectureExplorer } from "@/components/ArchitectureExplorer";
 import { AiLayerDeepDive } from "@/components/AiLayerDeepDive";
 import { BADGE_CLASSES, STACK_ITEM_CLASSES } from "@/components/ProjectCard";
 
-export const metadata: Metadata = {
-  title: `${study.name} — ${profile.name}`,
-  description: study.metaDescription,
-};
+export const metadata = caseStudyMetadata(study);
 
 const diagram = enterpriseProjects.find(
   (project) => project.slug === study.slug,

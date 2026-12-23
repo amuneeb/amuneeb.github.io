@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import Script from "next/script";
 import { site } from "@/config/site";
 import { profile } from "@/data/profile";
+import { previewMetadata } from "@/lib/metadata";
 import "./globals.css";
 
 /** Structured data for rich search results ("Muneeb Abbasi AI engineer"). */
@@ -38,26 +39,7 @@ export const metadata: Metadata = {
   title: site.title,
   description: site.description,
   keywords: [...site.keywords],
-  openGraph: {
-    title: site.title,
-    description: site.ogDescription,
-    url: site.url,
-    type: "website",
-    images: [
-      {
-        url: site.ogImage.path,
-        width: site.ogImage.width,
-        height: site.ogImage.height,
-        alt: site.ogImage.alt,
-      },
-    ],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: site.title,
-    description: site.ogDescription,
-    images: [site.ogImage.path],
-  },
+  ...previewMetadata(site.title, site.ogDescription, site.url),
 };
 
 export default function RootLayout({

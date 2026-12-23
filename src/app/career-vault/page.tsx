@@ -1,15 +1,12 @@
-import type { Metadata } from "next";
-import { careerVaultCaseStudy as study, profile } from "@/data/profile";
+import { caseStudyMetadata } from "@/lib/metadata";
+import { careerVaultCaseStudy as study } from "@/data/profile";
 import { ButtonLink } from "@/components/ui/ButtonLink";
 import { InlineLink } from "@/components/ui/InlineLink";
 import { SectionHeading } from "@/components/SectionHeading";
 import { ImageLightbox } from "@/components/ui/ImageLightbox";
 import { BADGE_CLASSES, STACK_ITEM_CLASSES } from "@/components/ProjectCard";
 
-export const metadata: Metadata = {
-  title: `${study.name} — ${profile.name}`,
-  description: study.metaDescription,
-};
+export const metadata = caseStudyMetadata(study);
 
 export default function CareerVaultPage() {
   return (
