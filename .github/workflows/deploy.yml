@@ -23,96 +23,23 @@ concurrency:
   group: pages
   cancel-in-progress: false
 
-env:
-  SITE_URL: https://amuneeb.github.io
-
 jobs:
-  plan:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    outputs:
-      commit: ${{ steps.plan.outputs.commit }}
-      previous: ${{ steps.plan.outputs.previous }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - id: plan
-        name: Choose the version to release and note the one now live
-        env:
-          REQUESTED: ${{ inputs.commit }}
-        run: bash .github/scripts/plan-release.sh
-
   checks:
-    needs: plan
     # An earlier commit already passed its checks before it was merged.
     if: ${{ !inputs.commit }}
     uses: ./.github/workflows/checks.yml
 
   release:
-    needs: [plan, checks]
+    needs: checks
     if: >-
-      ${{ !cancelled() && needs.plan.result == 'success' &&
+      ${{ !cancelled() &&
       (needs.checks.result == 'success' || needs.checks.result == 'skipped') }}
     permissions:
       contents: read
       pages: write
       id-token: write
-    uses: ./.github/workflows/release.yml
+    uses: amuneeb/Automated-Development-Pipeline/.github/workflows/deploy-github-pages.yml@207e30042b2cd7c5fb7c8e9a37b3497dde4ff56a # v0.1.0
     with:
-      commit: ${{ needs.plan.outputs.commit }}
-      artifact: release
-
-  verify:
-    needs: [plan, release]
-    if: ${{ !cancelled() && needs.release.result == 'success' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ needs.plan.outputs.commit }}
-          persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 24
-          cache: npm
-      - run: npm ci
-      # Versions from before the browser tests existed skip these two steps.
-      - name: Install the test browser
-        if: ${{ hashFiles('playwright.config.ts') != '' }}
-        run: npx playwright install --with-deps --only-shell chromium
-      - name: Test the live site
-        if: ${{ hashFiles('playwright.config.ts') != '' }}
-        env:
-          BASE_URL: ${{ env.SITE_URL }}
-        run: npm run test:e2e -- --retries=2
-      - name: Save the browser test report
-        if: ${{ failure() }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: live-site-report
-          path: playwright-report/
-          if-no-files-found: ignore
-          retention-days: 7
-      - name: Fail on purpose (practice run)
-        if: ${{ inputs.drill }}
-        run: |
-          echo "::notice::Practice run: treating this release as broken."
-          exit 1
-
-  rollback:
-    needs: [plan, release, verify]
-    if: >-
-      ${{ !cancelled() && needs.release.result == 'success' &&
-      needs.verify.result == 'failure' && needs.plan.outputs.previous != '' &&
-      needs.plan.outputs.previous != needs.plan.outputs.commit }}
-    permissions:
-      contents: read
-      pages: write
-      id-token: write
-    uses: ./.github/workflows/release.yml
-    with:
-      commit: ${{ needs.plan.outputs.previous }}
-      artifact: rollback
+      site-url: https://amuneeb.github.io
+      commit: ${{ inputs.commit || '' }}
+      drill: ${{ inputs.drill || false }}

@@ -23,12 +23,11 @@ Live at **[amuneeb.github.io](https://amuneeb.github.io)**.
 | `src/app/`                              | App Router layout, page composition, and global styles. Accent design tokens live in `globals.css`.                                                                                                                                                 |
 | `e2e/`                                  | Browser tests, run against the built site on desktop and phone sizes.                                                                                                                                                                               |
 | `.github/workflows/checks.yml`          | CI: lint, types, format, unit tests, build, and browser tests on every pull request.                                                                                                                                                                |
-| `.github/workflows/ai-build.yml`        | Claude builds an issue the owner wrote when the owner adds the `build` label, and the pipeline opens a pull request. Commenting `/fix` and what to change on that pull request makes Claude update it. The instructions are in `.github/ai-build/`. |
-| `.github/workflows/ai-review.yml`       | Claude reviews pull requests that Codex wrote, after their checks pass. Codex can review the others the same way if an `OPENAI_API_KEY` is added. The prompt is in `.github/ai-review/`.                                                            |
+| `.github/workflows/ai-build.yml`        | Claude builds an issue the owner wrote when the owner adds the `build` label, and the pipeline opens a pull request. Commenting `/fix` and what to change on that pull request makes Claude update it. |
+| `.github/workflows/ai-review.yml`       | Claude reviews pull requests that Codex wrote, after their checks pass. Codex can review the others the same way if an `OPENAI_API_KEY` is added.                                                            |
 | `.github/workflows/monitor.yml`         | Checks the live site every half hour and each release when it ends. A problem opens an issue, which closes itself when the problem is gone.                                                                                                         |
 | `.github/workflows/sensitive-files.yml` | Labels pull requests that touch files listed in `.github/sensitive-paths.txt`.                                                                                                                                                                      |
 | `.github/workflows/deploy.yml`          | On every merge: reruns the checks, releases, tests the live site, and restores the previous version if those tests fail.                                                                                                                            |
-| `.github/workflows/release.yml`         | Builds and publishes one commit. Used by `deploy.yml`.                                                                                                                                                                                              |
 
 ## Conventions
 
@@ -38,7 +37,7 @@ Live at **[amuneeb.github.io](https://amuneeb.github.io)**.
 
 ## Making changes
 
-Every change starts as an issue and reaches `main` through a pull request. Changes that need a new service, database, or major refactor start with a design in `docs/decisions/`. Rules for AI agents are in `AGENTS.md`.
+Every change starts as an issue and reaches `main` through a pull request. Changes that need a new service, database, or major refactor start with a design in `docs/decisions/`. Rules for AI agents are in `AGENTS.md`. The build, review, release, and monitoring steps come from the shared [Automated-Development-Pipeline](https://github.com/amuneeb/Automated-Development-Pipeline), at the exact version named in each workflow.
 
 ## Development
 
