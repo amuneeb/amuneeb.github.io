@@ -299,10 +299,11 @@ export default function FalahPlatformPage() {
       </p>
 
       <footer className="border-t border-neutral-200 pt-8 dark:border-neutral-800">
-        <p className="text-sm font-medium">
+        <p className="flex flex-wrap gap-x-6 gap-y-2 text-sm font-medium">
           <InlineLink href="/#projects">
             <span aria-hidden="true">← </span>Back to all projects
           </InlineLink>
+          <InlineLink href="/#contact-heading">Get in touch</InlineLink>
         </p>
       </footer>
     </main>

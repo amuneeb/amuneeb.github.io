@@ -183,3 +183,68 @@ for (const colorScheme of ["light", "dark"] as const) {
     expect(errors).toEqual([]);
   });
 }
+
+const CASE_STUDIES = {
+  "/ai-operations-platform/": "/#enterprise-heading",
+  "/career-vault/": "/#projects",
+  "/falah-platform/": "/#projects",
+};
+
+for (const [path, backHref] of Object.entries(CASE_STUDIES)) {
+  for (const colorScheme of ["light", "dark"] as const) {
+    test(`${path} ends with working Back and Get in touch links (${colorScheme} mode)`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ colorScheme });
+      await page.goto(path);
+
+      const footer = page.locator("main > footer");
+      const back = footer.getByRole("link", { name: "Back to all projects" });
+      const contact = footer.getByRole("link", {
+        name: "Get in touch",
+        exact: true,
+      });
+      await expect(back).toBeVisible();
+      await expect(back).toHaveAttribute("href", backHref);
+      await expect(contact).toBeVisible();
+      await expect(contact).toHaveAttribute("href", "/#contact-heading");
+
+      // Styled like the site's other text links, in both color schemes.
+      const style = (link: typeof back) =>
+        link.evaluate((a) => {
+          const { color, fontSize, fontWeight } = getComputedStyle(a);
+          return { color, fontSize, fontWeight };
+        });
+      expect(await style(contact)).toEqual(await style(back));
+      const background = await page.evaluate(
+        () => getComputedStyle(document.body).backgroundColor,
+      );
+      expect(background === "rgb(10, 10, 10)", `body ${background}`).toBe(
+        colorScheme === "dark",
+      );
+
+      const overflow = await page.evaluate(
+        () =>
+          document.documentElement.scrollWidth -
+          document.documentElement.clientWidth,
+      );
+      expect(overflow, "pixels wider than the screen").toBeLessThanOrEqual(0);
+
+      // Works with the keyboard: Tab from Back reaches it, Enter opens contact.
+      await back.focus();
+      await page.keyboard.press("Tab");
+      await expect(contact).toBeFocused();
+      await page.keyboard.press("Enter");
+      await expect(page).toHaveURL(/\/#contact-heading$/);
+      await expect(
+        page.getByRole("heading", { name: "Get in touch" }),
+      ).toBeInViewport();
+
+      // Back to all projects still opens the projects on the home page.
+      await page.goto(path);
+      await back.click();
+      await expect(page).toHaveURL(new RegExp(`${backHref}$`));
+      await expect(page.locator(backHref.slice(1))).toBeInViewport();
+    });
+  }
+}
