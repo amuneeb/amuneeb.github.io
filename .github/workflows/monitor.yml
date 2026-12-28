@@ -1,7 +1,8 @@
 name: Monitor
 
-# Checks the live site every half hour, and every release when it ends. A problem
-# opens an issue assigned to the owner. Run it with "drill" to practise.
+# Checks every release when it ends, and the live site on a schedule. GitHub often
+# delays or skips scheduled runs, so hours can pass between those. A problem opens an
+# issue assigned to the owner. Run it with "drill" to practise.
 on:
   schedule:
     - cron: "13,43 * * * *"
@@ -27,7 +28,7 @@ concurrency:
 
 jobs:
   monitor:
-    uses: amuneeb/Automated-Development-Pipeline/.github/workflows/monitor.yml@207e30042b2cd7c5fb7c8e9a37b3497dde4ff56a # v0.1.0
+    uses: amuneeb/Automated-Development-Pipeline/.github/workflows/monitor.yml@1c135aed26ae4cbfa8caa851a5135164d7a9e350 # v0.2.0
     with:
       site-url: https://amuneeb.github.io
       drill: ${{ inputs.drill || false }}

@@ -16,4 +16,4 @@ concurrency:
 
 jobs:
   sensitive-files:
-    uses: amuneeb/Automated-Development-Pipeline/.github/workflows/sensitive-files.yml@207e30042b2cd7c5fb7c8e9a37b3497dde4ff56a # v0.1.0
+    uses: amuneeb/Automated-Development-Pipeline/.github/workflows/sensitive-files.yml@1c135aed26ae4cbfa8caa851a5135164d7a9e350 # v0.2.0
