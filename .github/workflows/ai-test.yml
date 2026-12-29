@@ -24,7 +24,7 @@ concurrency:
 
 jobs:
   ai-test:
-    uses: amuneeb/software-factory/.github/workflows/ai-test.yml@8555f0a9a84c34ff1128f498b910e355db198f59 # testing agent, before v0.3.0
+    uses: amuneeb/software-factory/.github/workflows/ai-test.yml@06e7fd8c9581e3fc793c4968d52f1fd6463a1922 # fix loop, before v0.3.0
     with:
       pr: ${{ inputs.pr || '' }}
     # The value is in the "ai-builder" environment, not here.
