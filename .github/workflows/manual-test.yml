@@ -36,4 +36,4 @@ jobs:
       ${{ !((github.event_name == 'issue_comment' &&
       !(github.event.issue.pull_request && github.event.comment.user.login == github.repository_owner)) ||
       (github.event_name == 'issues' && github.event.label.name != 'needs-manual-test')) }}
-    uses: amuneeb/Automated-Development-Pipeline/.github/workflows/manual-test.yml@1c135aed26ae4cbfa8caa851a5135164d7a9e350 # v0.2.0
+    uses: amuneeb/software-factory/.github/workflows/manual-test.yml@1c135aed26ae4cbfa8caa851a5135164d7a9e350 # v0.2.0

@@ -23,7 +23,7 @@ concurrency:
 
 jobs:
   ai-build:
-    uses: amuneeb/Automated-Development-Pipeline/.github/workflows/ai-build.yml@1c135aed26ae4cbfa8caa851a5135164d7a9e350 # v0.2.0
+    uses: amuneeb/software-factory/.github/workflows/ai-build.yml@1c135aed26ae4cbfa8caa851a5135164d7a9e350 # v0.2.0
     # The values are in the "ai-builder" environment, not here.
     secrets:
       CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}

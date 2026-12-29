@@ -38,7 +38,7 @@ Live at **[amuneeb.github.io](https://amuneeb.github.io)**.
 
 ## Making changes
 
-Every change starts as an issue and reaches `main` through a pull request. Changes that need a new service, database, or major refactor start with a design in `docs/decisions/`. Rules for AI agents are in `AGENTS.md`. To call off a manual test, remove `needs-manual-test` from the issue first, then from the pull request. The build, review, release, and monitoring steps come from the shared [Automated-Development-Pipeline](https://github.com/amuneeb/Automated-Development-Pipeline), at the exact version named in each workflow.
+Every change starts as an issue and reaches `main` through a pull request. Changes that need a new service, database, or major refactor start with a design in `docs/decisions/`. Rules for AI agents are in `AGENTS.md`. To call off a manual test, remove `needs-manual-test` from the issue first, then from the pull request. The build, review, release, and monitoring steps come from the shared [Software Factory](https://github.com/amuneeb/software-factory), at the exact version named in each workflow.
 
 ## Development
 

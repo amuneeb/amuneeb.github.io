@@ -28,7 +28,7 @@ concurrency:
 
 jobs:
   monitor:
-    uses: amuneeb/Automated-Development-Pipeline/.github/workflows/monitor.yml@1c135aed26ae4cbfa8caa851a5135164d7a9e350 # v0.2.0
+    uses: amuneeb/software-factory/.github/workflows/monitor.yml@1c135aed26ae4cbfa8caa851a5135164d7a9e350 # v0.2.0
     with:
       site-url: https://amuneeb.github.io
       drill: ${{ inputs.drill || false }}
