@@ -38,7 +38,7 @@ jobs:
       contents: read
       pages: write
       id-token: write
-    uses: amuneeb/Automated-Development-Pipeline/.github/workflows/deploy-github-pages.yml@1c135aed26ae4cbfa8caa851a5135164d7a9e350 # v0.2.0
+    uses: amuneeb/software-factory/.github/workflows/deploy-github-pages.yml@1c135aed26ae4cbfa8caa851a5135164d7a9e350 # v0.2.0
     with:
       site-url: https://amuneeb.github.io
       commit: ${{ inputs.commit || '' }}
