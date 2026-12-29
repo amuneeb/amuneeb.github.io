@@ -25,6 +25,7 @@ Live at **[amuneeb.github.io](https://amuneeb.github.io)**.
 | `.github/workflows/checks.yml`          | CI: lint, types, format, unit tests, build, and browser tests on every pull request.                                                                                                                   |
 | `.github/workflows/ai-build.yml`        | Claude builds an issue the owner wrote when the owner adds the `build` label, and the pipeline opens a pull request. Commenting `/fix` and what to change on that pull request makes Claude update it. |
 | `.github/workflows/ai-review.yml`       | Claude reviews pull requests that Codex wrote, after their checks pass. Codex can review the others the same way if an `OPENAI_API_KEY` is added.                                                      |
+| `.github/workflows/ai-test.yml`         | Claude tries each change in a real browser after its checks pass, on a private copy of the site, and posts what passed and failed with screenshots.                                                    |
 | `.github/workflows/monitor.yml`         | Checks each release when it ends, and the live site on a schedule that GitHub often delays, so hours can pass between checks. A problem opens an issue, which closes itself when the problem is gone.  |
 | `.github/workflows/manual-test.yml`     | Holds back a pull request labelled `needs-manual-test` until the owner comments `/tested pass` and who tested it. `pull-request-changes.yml` tells it when labels change.                              |
 | `.github/workflows/sensitive-files.yml` | Labels pull requests that touch files listed in `.github/sensitive-paths.txt`.                                                                                                                         |
@@ -38,7 +39,7 @@ Live at **[amuneeb.github.io](https://amuneeb.github.io)**.
 
 ## Making changes
 
-Every change starts as an issue and reaches `main` through a pull request. Changes that need a new service, database, or major refactor start with a design in `docs/decisions/`. Rules for AI agents are in `AGENTS.md`. To call off a manual test, remove `needs-manual-test` from the issue first, then from the pull request. The build, review, release, and monitoring steps come from the shared [Software Factory](https://github.com/amuneeb/software-factory), at the exact version named in each workflow.
+Every change starts as an issue and reaches `main` through a pull request. Changes that need a new service, database, or major refactor start with a design in `docs/decisions/`. Rules for AI agents are in `AGENTS.md`. To call off a manual test, remove `needs-manual-test` from the issue first, then from the pull request. The build, review, test, release, and monitoring steps come from the shared [Software Factory](https://github.com/amuneeb/software-factory), at the exact version named in each workflow.
 
 ## Development
 
