@@ -24,7 +24,7 @@ concurrency:
 
 jobs:
   ai-review:
-    uses: amuneeb/software-factory/.github/workflows/ai-review.yml@1c135aed26ae4cbfa8caa851a5135164d7a9e350 # v0.2.0
+    uses: amuneeb/software-factory/.github/workflows/ai-review.yml@06e7fd8c9581e3fc793c4968d52f1fd6463a1922 # fix loop, before v0.3.0
     with:
       pr: ${{ inputs.pr || '' }}
     # The values are in the "ai-builder" environment, not here.
