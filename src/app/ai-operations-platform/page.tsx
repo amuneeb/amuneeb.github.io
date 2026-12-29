@@ -194,6 +194,12 @@ export default function AiOperationsPlatformPage() {
             <span aria-hidden="true">← </span>Back to all projects
           </InlineLink>
           <InlineLink href="/#contact-heading">Get in touch</InlineLink>
+          <a
+            href="#main"
+            className="text-accent-700 hover:underline dark:text-neutral-950"
+          >
+            Back to top
+          </a>
         </p>
       </footer>
     </main>

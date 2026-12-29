@@ -304,6 +304,7 @@ export default function FalahPlatformPage() {
             <span aria-hidden="true">← </span>Back to all projects
           </InlineLink>
           <InlineLink href="/#contact-heading">Get in touch</InlineLink>
+          <InlineLink href="#operations-heading">Back to top</InlineLink>
         </p>
       </footer>
     </main>

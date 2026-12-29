@@ -115,6 +115,9 @@ export default function CareerVaultPage() {
             <span aria-hidden="true">← </span>Back to all projects
           </InlineLink>
           <InlineLink href="/#contact-heading">Get in touch</InlineLink>
+          <InlineLink href="#main" tabIndex={-1}>
+            Back to top
+          </InlineLink>
         </p>
       </footer>
     </main>
