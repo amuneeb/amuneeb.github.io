@@ -49,3 +49,8 @@ body {
   outline: 2px solid var(--color-accent-600);
   outline-offset: 2px;
 }
+
+/* "Back to top" moves focus to the whole page; an outline around it is noise. */
+main[tabindex="-1"]:focus {
+  outline: none;
+}

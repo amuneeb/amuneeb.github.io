@@ -246,5 +246,69 @@ for (const [path, backHref] of Object.entries(CASE_STUDIES)) {
       await expect(page).toHaveURL(new RegExp(`${backHref}$`));
       await expect(page.locator(backHref.slice(1))).toBeInViewport();
     });
+
+    test(`${path} ends with a working Back to top link (${colorScheme} mode)`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ colorScheme });
+      await page.goto(path);
+
+      const footer = page.locator("main > footer");
+      const contact = footer.getByRole("link", {
+        name: "Get in touch",
+        exact: true,
+      });
+      const top = footer.getByRole("link", { name: "Back to top" });
+      await expect(top).toBeVisible();
+      await expect(top).toHaveAttribute("href", "#main");
+
+      // Styled like the other two footer links, in both color schemes.
+      const style = (link: typeof top) =>
+        link.evaluate((a) => {
+          const { color, fontSize, fontWeight } = getComputedStyle(a);
+          return { color, fontSize, fontWeight };
+        });
+      expect(await style(top)).toEqual(await style(contact));
+      const background = await page.evaluate(
+        () => getComputedStyle(document.body).backgroundColor,
+      );
+      expect(background === "rgb(10, 10, 10)", `body ${background}`).toBe(
+        colorScheme === "dark",
+      );
+
+      const overflow = await page.evaluate(
+        () =>
+          document.documentElement.scrollWidth -
+          document.documentElement.clientWidth,
+      );
+      expect(overflow, "pixels wider than the screen").toBeLessThanOrEqual(0);
+
+      // Works with the keyboard: Tab from Get in touch reaches it, and Enter
+      // returns to the top of the same page with focus moved there.
+      await contact.focus();
+      await page.keyboard.press("Tab");
+      await expect(top).toBeFocused();
+      // Let the smooth scroll down to the link finish, as a reader would.
+      await expect
+        .poll(() =>
+          page.evaluate(async () => {
+            const start = window.scrollY;
+            await new Promise((resolve) => setTimeout(resolve, 200));
+            return start > 0 && window.scrollY === start;
+          }),
+        )
+        .toBe(true);
+      await page.keyboard.press("Enter");
+      await expect(page).toHaveURL(new RegExp(`${path}#main$`));
+      await expect(page.getByRole("main")).toBeFocused();
+      await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+      await expect(page.getByRole("heading", { level: 1 })).toBeInViewport();
+
+      // The next Tab continues from the top of the page.
+      await page.keyboard.press("Tab");
+      await expect(
+        page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link"),
+      ).toBeFocused();
+    });
   }
 }
