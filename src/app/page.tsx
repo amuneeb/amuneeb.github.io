@@ -182,7 +182,7 @@ export default function Home() {
             © {new Date().getFullYear()} {profile.name}
           </p>
           <p className="mt-4 text-sm font-medium">
-            <InlineLink href="#main">
+            <InlineLink href="#contact">
               <span aria-hidden="true">↑ </span>Back to top
             </InlineLink>
           </p>
