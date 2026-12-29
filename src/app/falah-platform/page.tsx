@@ -32,7 +32,11 @@ function Bullets({ points }: { points: readonly string[] }) {
 
 export default function FalahPlatformPage() {
   return (
-    <main id="main" className="mx-auto w-full max-w-3xl px-6 py-16 sm:py-24">
+    <main
+      id="main"
+      tabIndex={-1}
+      className="mx-auto w-full max-w-3xl px-6 py-16 sm:py-24"
+    >
       <nav aria-label="Breadcrumb" className="mb-10 text-sm font-medium">
         <InlineLink href="/#projects">
           <span aria-hidden="true">← </span>All projects
@@ -304,6 +308,9 @@ export default function FalahPlatformPage() {
             <span aria-hidden="true">← </span>Back to all projects
           </InlineLink>
           <InlineLink href="/#contact-heading">Get in touch</InlineLink>
+          <InlineLink href="#main">
+            <span aria-hidden="true">↑ </span>Back to top
+          </InlineLink>
         </p>
       </footer>
     </main>

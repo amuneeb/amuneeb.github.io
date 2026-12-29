@@ -43,9 +43,22 @@ body {
   html {
     scroll-behavior: smooth;
   }
+
+  /*
+   * Keyboard users on a case study footer jump instead, so pressing "Back to
+   * top" while the page is still scrolling down to it always reaches the top.
+   */
+  html:has(main > footer :focus-visible) {
+    scroll-behavior: auto;
+  }
 }
 
 :focus-visible {
   outline: 2px solid var(--color-accent-600);
   outline-offset: 2px;
+}
+
+/* "Back to top" moves focus to the whole page; an outline around it is noise. */
+main[tabindex="-1"]:focus {
+  outline: none;
 }
