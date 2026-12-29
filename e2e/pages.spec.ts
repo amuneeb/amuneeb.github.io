@@ -284,31 +284,41 @@ for (const [path, backHref] of Object.entries(CASE_STUDIES)) {
       expect(overflow, "pixels wider than the screen").toBeLessThanOrEqual(0);
 
       // Works with the keyboard: Tab from Get in touch reaches it, and Enter
-      // returns to the top of the same page with focus moved there.
-      await contact.focus();
-      await page.keyboard.press("Tab");
-      await expect(top).toBeFocused();
-      // Let the smooth scroll down to the link finish, as a reader would.
-      await expect
-        .poll(() =>
-          page.evaluate(async () => {
-            const start = window.scrollY;
-            await new Promise((resolve) => setTimeout(resolve, 200));
-            return start > 0 && window.scrollY === start;
-          }),
-        )
-        .toBe(true);
-      await page.keyboard.press("Enter");
-      await expect(page).toHaveURL(new RegExp(`${path}#main$`));
-      await expect(page.getByRole("main")).toBeFocused();
-      await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
-      await expect(page.getByRole("heading", { level: 1 })).toBeInViewport();
+      // returns to the top of the same page with focus moved there. Enter is
+      // pressed at once, while the page may still be scrolling down to the
+      // link, and several times, because that only fails some of the time.
+      for (let attempt = 1; attempt <= 6; attempt++) {
+        await page.goto(path);
+        await contact.focus();
+        await page.keyboard.press("Tab");
+        await expect(top).toBeFocused();
+        await page.keyboard.press("Enter");
+        await expect(page).toHaveURL(new RegExp(`${path}#main$`));
+        await expect(page.getByRole("main")).toBeFocused();
+        await expect
+          .poll(() => page.evaluate(() => window.scrollY), {
+            message: `back at the top on attempt ${attempt}`,
+          })
+          .toBe(0);
+        await expect(page.getByRole("heading", { level: 1 })).toBeInViewport();
+      }
 
       // The next Tab continues from the top of the page.
       await page.keyboard.press("Tab");
       await expect(
         page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link"),
       ).toBeFocused();
+
+      // A mouse click still scrolls smoothly to the top and moves focus there.
+      await page.goto(path);
+      await top.click();
+      const scrollBehavior = await page.evaluate(
+        () => getComputedStyle(document.documentElement).scrollBehavior,
+      );
+      expect(scrollBehavior).toBe("smooth");
+      await expect(page).toHaveURL(new RegExp(`${path}#main$`));
+      await expect(page.getByRole("main")).toBeFocused();
+      await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
     });
   }
 }
