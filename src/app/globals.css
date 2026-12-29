@@ -45,10 +45,10 @@ body {
   }
 
   /*
-   * Keyboard users on a case study footer jump instead, so pressing "Back to
-   * top" while the page is still scrolling down to it always reaches the top.
+   * Keyboard users on a page footer jump instead, so pressing "Back to top"
+   * while the page is still scrolling down to it always reaches the top.
    */
-  html:has(main > footer :focus-visible) {
+  html:has(footer :focus-visible) {
     scroll-behavior: auto;
   }
 }

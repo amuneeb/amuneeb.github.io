@@ -16,7 +16,11 @@ import { AskExperience } from "@/components/AskExperience";
 export default function Home() {
   return (
     <>
-      <main id="main" className="mx-auto w-full max-w-3xl px-6 py-16 sm:py-24">
+      <main
+        id="main"
+        tabIndex={-1}
+        className="mx-auto w-full max-w-3xl px-6 py-16 sm:py-24"
+      >
         <header className="mb-20">
           <p className="text-accent-700 dark:text-accent-400 mb-3 text-sm font-medium">
             {profile.location}
@@ -176,6 +180,11 @@ export default function Home() {
           </ul>
           <p className="mt-10 text-xs text-neutral-500">
             © {new Date().getFullYear()} {profile.name}
+          </p>
+          <p className="mt-4 text-sm font-medium">
+            <InlineLink href="#main">
+              <span aria-hidden="true">↑ </span>Back to top
+            </InlineLink>
           </p>
         </section>
       </footer>
