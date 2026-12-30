@@ -5,6 +5,9 @@ describe("countWords", () => {
   it("counts words in ordinary text", () => {
     expect(countWords("hello")).toBe(1);
     expect(countWords("one two three")).toBe(3);
+    expect(countWords("one   two")).toBe(2);
+    expect(countWords("one\ttwo")).toBe(2);
+    expect(countWords("one\ntwo")).toBe(2);
   });
 
   it("ignores extra spaces, tabs, and line breaks around and between words", () => {
