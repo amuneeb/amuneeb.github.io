@@ -1,4 +1,5 @@
 /** How many words the text has. */
 export function countWords(text: string): number {
-  return text.split(" ").length;
+  const trimmed = text.trim();
+  return trimmed === "" ? 0 : trimmed.split(/\s+/).length;
 }
