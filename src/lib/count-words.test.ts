@@ -13,6 +13,6 @@ it("separates words at tabs and line breaks", () => {
   expect(countWords("one\t\ttwo\n\nthree")).toBe(3);
 });
 
-it.each(["", "   ", " \t\n"])("counts zero words in %j", (text) => {
+it.each(["", "   ", " \t\n", "\r\n"])("counts zero words in %j", (text) => {
   expect(countWords(text)).toBe(0);
 });
